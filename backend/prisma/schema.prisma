@@ -1,0 +1,93 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id          Int           @id @default(autoincrement())
+  name        String
+  description String
+  basePrice   Int
+  type        ProductType
+  sizes       ProductSize[]
+  orderItems  OrderItem[]   @relation("ProductToOrderItem")
+  createdAt   DateTime      @default(now())
+}
+
+model ProductSize {
+  id         Int         @id @default(autoincrement())
+  productId  Int
+  type       SizeType
+  price      Int
+  product    Product     @relation(fields: [productId], references: [id])
+  orderItems OrderItem[] @relation("SizeToOrderItem")
+}
+
+model Addon {
+  id             Int              @id @default(autoincrement())
+  name           String
+  price          Int
+  orderItemLinks OrderItemAddon[] @relation("AddonToOrderItemAddons")
+}
+
+model OrderItemAddon {
+  id Int @id @default(autoincrement())
+
+  orderItemId Int
+  orderItem   OrderItem @relation("OrderItemToOrderItemAddons", fields: [orderItemId], references: [id])
+
+  addonId Int
+  addon   Addon @relation("AddonToOrderItemAddons", fields: [addonId], references: [id])
+}
+
+model Client {
+  id      Int     @id @default(autoincrement())
+  name    String
+  surname String
+  email   String  @unique
+  phone   String
+  orders  Order[]
+}
+
+model Order {
+  id        Int         @id @default(autoincrement())
+  clientId  Int
+  createdAt DateTime    @default(now())
+  delivered  Boolean     @default(false)
+  items     OrderItem[]
+  client    Client      @relation(fields: [clientId], references: [id])
+}
+
+model OrderItem {
+  id        Int @id @default(autoincrement())
+  orderId   Int
+  productId Int
+  sizeId    Int
+
+  order   Order       @relation(fields: [orderId], references: [id])
+  product Product     @relation("ProductToOrderItem", fields: [productId], references: [id])
+  size    ProductSize @relation("SizeToOrderItem", fields: [sizeId], references: [id])
+
+  addons OrderItemAddon[] @relation("OrderItemToOrderItemAddons")
+}
+
+enum ProductType {
+  BURGER
+  OTHER
+}
+
+enum SizeType {
+  SIMPLE
+  DOBLE
+  TRIPLE
+}
